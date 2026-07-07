@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
 import java.io.IOException;
@@ -39,8 +38,6 @@ public class PaymentIdempotencyFilter extends OncePerRequestFilter {
         throws ServletException, IOException {
 
         String idempotencyKey = request.getHeader(HEADER);
-        var cachedRequest  = new ContentCachingRequestWrapper(request, 0);
-        var cachedResponse = new ContentCachingResponseWrapper(response);
 
         if (idempotencyKey == null) {
 
@@ -48,8 +45,11 @@ public class PaymentIdempotencyFilter extends OncePerRequestFilter {
             return;
         }
 
-        byte[] bodyBytes = cachedRequest.getContentAsByteArray();
+        byte[] bodyBytes = request.getInputStream().readAllBytes();
         String requestHash = sha256(bodyBytes);
+
+        var cachedRequest = new CachedBodyHttpServletRequest(request, bodyBytes);
+        var cachedResponse = new ContentCachingResponseWrapper(response);
 
         var existingEntry = store.get(idempotencyKey);
 
@@ -91,7 +91,7 @@ public class PaymentIdempotencyFilter extends OncePerRequestFilter {
 
         chain.doFilter(cachedRequest, cachedResponse);
 
-        String responseBody   = new String(cachedResponse.getContentAsByteArray(), StandardCharsets.UTF_8);
+        String responseBody = new String(cachedResponse.getContentAsByteArray(), StandardCharsets.UTF_8);
         int responseStatus = cachedResponse.getStatus();
         store.update(idempotencyKey, newEntry.complete(responseBody, responseStatus));
 

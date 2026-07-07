@@ -1,14 +1,18 @@
 package com.sergiplca.payment_service.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sergiplca.payment_service.configuration.ObjectMapperConfig;
+import com.sergiplca.payment_service.idempotency.PaymentIdempotencyStore;
 import com.sergiplca.payment_service.model.dto.PaymentRequestDto;
 import com.sergiplca.payment_service.service.PaymentService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,13 +23,18 @@ import java.util.stream.Stream;
 import static com.sergiplca.payment_service.fixtures.PaymentFixtures.getPaymentRequestDto;
 import static com.sergiplca.payment_service.fixtures.PaymentFixtures.getPaymentResponseDto;
 import static org.hamcrest.CoreMatchers.equalTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PaymentController.class)
+@Import(ObjectMapperConfig.class)
 class PaymentControllerTest {
+
+    private static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -34,6 +43,15 @@ class PaymentControllerTest {
 
     @MockitoBean
     private PaymentService paymentService;
+
+    @MockitoBean
+    private PaymentIdempotencyStore idempotencyStore;
+
+    @BeforeEach
+    void setUp() {
+
+        when(idempotencyStore.setIfAbsent(anyString(), any())).thenReturn(true);
+    }
 
     @Test
     void givenPaymentRequestDtoWhenCreatePaymentThenItIsCreated() throws Exception {
@@ -44,6 +62,7 @@ class PaymentControllerTest {
 
         mockMvc
             .perform(post("/v1/payments")
+                .header(IDEMPOTENCY_KEY_HEADER, "key-1")
                 .contentType("application/json")
                 .content(objectMapper.writeValueAsString(paymentRequestDto)))
             .andExpect(status().isCreated())
@@ -58,6 +77,7 @@ class PaymentControllerTest {
 
         mockMvc
             .perform(post("/v1/payments")
+                .header(IDEMPOTENCY_KEY_HEADER, "key-1")
                 .contentType("application/json")
                 .content(objectMapper.writeValueAsString(dto)))
             .andExpect(status().isBadRequest())
