@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sergiplca.payment_service.client.OrderClient;
 import com.sergiplca.payment_service.integration.configuration.AbstractIntegrationTest;
 import com.sergiplca.payment_service.integration.configuration.IntegrationTest;
+import com.sergiplca.payment_service.integration.configuration.TestJwtSupport;
 import com.sergiplca.payment_service.service.PaymentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.UUID;
 
 import static com.sergiplca.payment_service.fixtures.OrderFixtures.getOrderResponseDto;
 import static com.sergiplca.payment_service.fixtures.PaymentFixtures.getPaymentRequestDto;
@@ -46,6 +49,8 @@ class PaymentControllerTest extends AbstractIntegrationTest {
 
         mockMvc
             .perform(post("/v1/payments")
+                .header("Authorization", "Bearer " + TestJwtSupport.token(1L))
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType("application/json")
                 .content(objectMapper.writeValueAsString(paymentRequestDto)))
             .andExpect(status().isCreated())
