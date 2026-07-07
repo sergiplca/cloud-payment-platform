@@ -2,6 +2,7 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.0.3'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'info.solidsoft.pitest' version '1.19.0'
 }
 
 group = 'com.sergiplca'
@@ -72,4 +73,16 @@ tasks.named('bootBuildImage') {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+pitest {
+	junit5PluginVersion = '1.2.3'
+	targetClasses = ['com.sergiplca.payment_service.*']
+	excludedClasses = ['com.sergiplca.payment_service.PaymentServiceApplication']
+	excludedTestClasses = [
+		'com.sergiplca.payment_service.integration.*',
+		'com.sergiplca.payment_service.PaymentServiceApplicationTests'
+	]
+	outputFormats = ['HTML']
+	timestampedReports = false
 }

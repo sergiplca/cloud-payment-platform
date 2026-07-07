@@ -21,6 +21,7 @@ public class PaymentFixtures {
         payment.setStatus(PaymentStatus.CREATED);
         payment.setCreationTimestamp(Instant.now());
         payment.setOrderId(1L);
+        payment.setUserId(1L);
 
         return payment;
     }

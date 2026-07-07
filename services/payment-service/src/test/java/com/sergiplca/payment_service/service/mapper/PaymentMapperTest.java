@@ -63,5 +63,7 @@ class PaymentMapperTest {
         assertEquals("EUR", eventDto.getCurrency());
         assertEquals("abc", eventDto.getCustomerReference());
         assertEquals(1L, eventDto.getOrderId());
+        assertEquals(entity.getUserId(), eventDto.getUserId());
+        assertEquals(entity.getCreationTimestamp(), eventDto.getCreationTimestamp());
     }
 }

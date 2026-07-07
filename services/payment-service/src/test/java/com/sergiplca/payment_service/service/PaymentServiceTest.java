@@ -88,14 +88,19 @@ class PaymentServiceTest {
         var eventDto = new EventDto<PaymentEventDto>();
         eventDto.setPayload(paymentEventDto);
 
+        var mappedPayment = getPayment(1L);
+        mappedPayment.setStatus(null);
+        var expectedResponse = getPaymentResponseDto(1L);
+
         mockAuthenticatedUser(42L);
-        when(paymentMapper.toEntity(paymentRequestDto)).thenReturn(getPayment(1L));
+        when(paymentMapper.toEntity(paymentRequestDto)).thenReturn(mappedPayment);
         when(paymentRepository.save(any())).thenReturn(getPayment(1L));
         when(orderClient.getOrder(1L)).thenReturn(ResponseEntity.ok(getOrderResponseDto(1L)));
         when(paymentMapper.toEventDto(any(Payment.class))).thenReturn(paymentEventDto);
+        when(paymentMapper.toResponse(any(Payment.class))).thenReturn(expectedResponse);
         doNothing().when(outboxService).saveOutboxEvent(any(), any(), any());
 
-        paymentService.createPayment(paymentRequestDto);
+        var result = paymentService.createPayment(paymentRequestDto);
 
         ArgumentCaptor<Payment> orderCaptor = ArgumentCaptor.forClass(Payment.class);
         verify(paymentRepository).save(orderCaptor.capture());
@@ -104,6 +109,7 @@ class PaymentServiceTest {
         assertEquals("abc", orderCaptor.getValue().getCustomerReference());
         assertEquals(PaymentStatus.CREATED, orderCaptor.getValue().getStatus());
         assertEquals(42L, orderCaptor.getValue().getUserId());
+        assertEquals(expectedResponse, result);
         verify(outboxService).saveOutboxEvent(
             objectMapper.writeValueAsString(paymentEventDto), PAYMENT.getValue(), null);
     }
