@@ -28,7 +28,7 @@ public class EmbeddingService {
             .model("nomic-embed-text")
             .input(text)
             .truncate(true)
-            .dimensions(7658)
+            .dimensions(768)
             .build());
     }
 
