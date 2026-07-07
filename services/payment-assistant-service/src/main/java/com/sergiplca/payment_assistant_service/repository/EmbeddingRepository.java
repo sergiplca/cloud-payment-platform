@@ -12,10 +12,12 @@ import java.util.List;
 public interface EmbeddingRepository extends JpaRepository<Embedding, Long> {
 
     @Query(value = """
-        SELECT id, record_type, record_id, content_text, embedding, created_at
+        SELECT id, record_type, record_id, user_id, content_text, embedding, created_at
         FROM embedding
+        WHERE user_id = :userId
         ORDER BY embedding <=> CAST(:embedding AS vector)
         LIMIT :limit
     """, nativeQuery = true)
-    List<Embedding> findSimilar(@Param("embedding") String embedding, @Param("limit") int limit);
+    List<Embedding> findSimilar(
+        @Param("userId") Long userId, @Param("embedding") String embedding, @Param("limit") int limit);
 }

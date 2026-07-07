@@ -7,6 +7,9 @@ import com.sergiplca.payment_assistant_service.repository.EmbeddingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -26,10 +29,13 @@ public class AssistantService {
 
         log.info("Received question: {}", requestDto.getQuestion());
 
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Jwt jwt = (Jwt) authentication.getPrincipal();
+
         var questionEmbedding = embeddingService.embed(requestDto.getQuestion());
 
         String pgVectorFormat = toVectorString(questionEmbedding.getEmbeddings().get(0));
-        List<Embedding> hits = embeddingRepository.findSimilar(pgVectorFormat, 5);
+        List<Embedding> hits = embeddingRepository.findSimilar(jwt.getClaim("userId"), pgVectorFormat, 5);
         log.info("Embedded hits: {}", hits.stream().map(Embedding::getContentText));
 
         String prompt = buildPrompt(requestDto.getQuestion(), hits);
