@@ -55,6 +55,11 @@ app:
   token:
     expiration: 120000
     secret: ${TOKEN_SECRET}
+  ops-client:
+    id: payment-ops-mcp-server
+    secret: ${OPS_CLIENT_SECRET}
+    scope: ops:read
+    expiration: 60000
 
 springdoc:
   swagger-ui:

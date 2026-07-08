@@ -38,6 +38,11 @@ app:
   token:
     expiration: 60000
     secret: super-secret-which-no-one-should-ever-know
+  ops-client:
+    id: payment-ops-mcp-server
+    secret: super-secret-ops-client-credential
+    scope: ops:read
+    expiration: 60000
 
 management:
   endpoints:

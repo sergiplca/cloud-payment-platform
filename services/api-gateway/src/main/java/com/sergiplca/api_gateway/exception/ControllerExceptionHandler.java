@@ -44,4 +44,14 @@ public class ControllerExceptionHandler {
 
         return problem;
     }
+
+    @ExceptionHandler(InvalidClientException.class)
+    public ProblemDetail handleInvalidClient(InvalidClientException ex) {
+
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.UNAUTHORIZED);
+        problem.setTitle("Invalid Client");
+        problem.setDetail(ex.getMessage());
+
+        return problem;
+    }
 }

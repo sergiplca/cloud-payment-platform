@@ -1,5 +1,6 @@
 package com.sergiplca.api_gateway.controller;
 
+import com.sergiplca.api_gateway.model.dto.token.ClientCredentialsTokenRequestDto;
 import com.sergiplca.api_gateway.model.dto.token.TokenRequestDto;
 import com.sergiplca.api_gateway.model.dto.token.TokenResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,4 +34,27 @@ public interface TokenControllerSwaggerSpec {
         )
     })
     TokenResponseDto createToken(TokenRequestDto tokenRequestDto);
+
+    @Operation(
+        summary = "Request a Bearer token via client_credentials grant",
+        description = "Returns a short-lived token carrying the ops:read scope for a registered service client"
+    )
+    @ApiResponses({
+        @ApiResponse(
+            responseCode = "200",
+            description = "Token returned successfully",
+            content = @Content(mediaType = "application/json")
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Invalid request payload",
+            content = @Content
+        ),
+        @ApiResponse(
+            responseCode = "401",
+            description = "Invalid client credentials",
+            content = @Content
+        )
+    })
+    TokenResponseDto createClientCredentialsToken(ClientCredentialsTokenRequestDto clientCredentialsTokenRequestDto);
 }
