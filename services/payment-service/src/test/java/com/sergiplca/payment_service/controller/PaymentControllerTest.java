@@ -1,6 +1,7 @@
 package com.sergiplca.payment_service.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sergiplca.payment_service.idempotency.PaymentIdempotencyStore;
 import com.sergiplca.payment_service.model.dto.PaymentRequestDto;
 import com.sergiplca.payment_service.service.PaymentService;
 import org.junit.jupiter.api.Test;
@@ -14,11 +15,13 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static com.sergiplca.payment_service.fixtures.PaymentFixtures.getPaymentRequestDto;
 import static com.sergiplca.payment_service.fixtures.PaymentFixtures.getPaymentResponseDto;
 import static org.hamcrest.CoreMatchers.equalTo;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -35,15 +38,23 @@ class PaymentControllerTest {
     @MockitoBean
     private PaymentService paymentService;
 
+    @MockitoBean
+    private PaymentIdempotencyStore paymentIdempotencyStore;
+
+    @MockitoBean
+    private ObjectMapper filterObjectMapper;
+
     @Test
     void givenPaymentRequestDtoWhenCreatePaymentThenItIsCreated() throws Exception {
 
         var paymentRequestDto = getPaymentRequestDto();
 
         when(paymentService.createPayment(paymentRequestDto)).thenReturn(getPaymentResponseDto(1L));
+        when(paymentIdempotencyStore.setIfAbsent(any(), any())).thenReturn(true);
 
         mockMvc
             .perform(post("/v1/payments")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType("application/json")
                 .content(objectMapper.writeValueAsString(paymentRequestDto)))
             .andExpect(status().isCreated())
@@ -56,8 +67,11 @@ class PaymentControllerTest {
     void givenInvalidPaymentRequestDtoWhenCreatePaymentThenFailsWithValidationError(
         PaymentRequestDto dto, String errorPath, List<String> errorMessages) throws Exception {
 
+        when(paymentIdempotencyStore.setIfAbsent(any(), any())).thenReturn(true);
+
         mockMvc
             .perform(post("/v1/payments")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType("application/json")
                 .content(objectMapper.writeValueAsString(dto)))
             .andExpect(status().isBadRequest())

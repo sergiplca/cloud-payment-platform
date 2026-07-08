@@ -11,6 +11,7 @@ import com.sergiplca.payment_service.model.enums.PaymentStatus;
 import com.sergiplca.payment_service.repository.PaymentRepository;
 import com.sergiplca.payment_service.service.mapper.PaymentMapper;
 import com.sergiplca.payment_service.service.outbox.OutboxService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,6 +19,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.math.BigDecimal;
 
@@ -44,6 +49,12 @@ class PaymentServiceTest {
     @Mock
     private OutboxService outboxService;
 
+    @Mock
+    private Authentication authentication;
+
+    @Mock
+    private Jwt jwt;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private PaymentService paymentService;
@@ -54,6 +65,21 @@ class PaymentServiceTest {
         paymentService = new PaymentService(paymentRepository, paymentMapper, orderClient, outboxService, objectMapper);
     }
 
+    @AfterEach
+    void tearDown() {
+
+        SecurityContextHolder.clearContext();
+    }
+
+    private void mockAuthenticatedUser(Long userId) {
+
+        SecurityContext securityContext = mock(SecurityContext.class);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.getPrincipal()).thenReturn(jwt);
+        when(jwt.getClaim("userId")).thenReturn(userId);
+        SecurityContextHolder.setContext(securityContext);
+    }
+
     @Test
     void givenPaymentRequestDtoWhenCreatePaymentThenPaymentIsCreated() throws JsonProcessingException {
 
@@ -62,6 +88,7 @@ class PaymentServiceTest {
         var eventDto = new EventDto<PaymentEventDto>();
         eventDto.setPayload(paymentEventDto);
 
+        mockAuthenticatedUser(42L);
         when(paymentMapper.toEntity(paymentRequestDto)).thenReturn(getPayment(1L));
         when(paymentRepository.save(any())).thenReturn(getPayment(1L));
         when(orderClient.getOrder(1L)).thenReturn(ResponseEntity.ok(getOrderResponseDto(1L)));
@@ -76,6 +103,7 @@ class PaymentServiceTest {
         assertEquals("EUR", orderCaptor.getValue().getCurrency());
         assertEquals("abc", orderCaptor.getValue().getCustomerReference());
         assertEquals(PaymentStatus.CREATED, orderCaptor.getValue().getStatus());
+        assertEquals(42L, orderCaptor.getValue().getUserId());
         verify(outboxService).saveOutboxEvent(
             objectMapper.writeValueAsString(paymentEventDto), PAYMENT.getValue(), null);
     }
