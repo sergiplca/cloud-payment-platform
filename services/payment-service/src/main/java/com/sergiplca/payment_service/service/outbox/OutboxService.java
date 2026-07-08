@@ -2,10 +2,12 @@ package com.sergiplca.payment_service.service.outbox;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sergiplca.payment_service.configuration.props.OutboxProperties;
+import com.sergiplca.payment_service.model.dto.OutboxEventResponseDto;
 import com.sergiplca.payment_service.model.entity.OutboxEvent;
 import com.sergiplca.payment_service.model.enums.EventType;
 import com.sergiplca.payment_service.repository.OutboxRepository;
 import com.sergiplca.payment_service.service.kafka.KafkaProducer;
+import com.sergiplca.payment_service.service.mapper.OutboxMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +28,7 @@ public class OutboxService {
     private final KafkaProducer kafkaProducer;
     private final ObjectMapper objectMapper;
     private final OutboxProperties outboxProperties;
+    private final OutboxMapper outboxMapper;
 
     public void saveOutboxEvent(String payload, String eventType, String destinationTopic) {
 
@@ -42,6 +46,17 @@ public class OutboxService {
         outboxRepository.findAll(
                 PageRequest.of(0, outboxProperties.getPageSize(), Sort.by(outboxProperties.getDefaultSortColumn())))
             .forEach(this::processItem);
+    }
+
+    public List<OutboxEventResponseDto> listStuckOutboxEvents(int minAgeInSeconds, int limit) {
+
+        var cutoff = Instant.now().minusSeconds(minAgeInSeconds);
+
+        return outboxRepository
+            .findByCreationTimestampBefore(cutoff, PageRequest.of(0, limit, Sort.by("creationTimestamp")))
+            .stream()
+            .map(outboxMapper::toResponse)
+            .toList();
     }
 
     @SneakyThrows
